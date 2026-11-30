@@ -9,12 +9,35 @@ const http = require("http");
 const https = require("https");
 const os = require("os");
 const express = require("express");
-const { getPrimaryIpv4Address } = require("../bootstrap/lib/network-address");
 
 const CLOUD_TIMEOUT_MS = 8_000;
 const PRODUCTION_PORT_DEFAULT = 3002;
 const CONTROLLER_RUNTIME_URL = "http://127.0.0.1:3000/api/runtime-state";
 const DEFAULT_POLL_INTERVAL_MS = 30_000;
+
+function getPrimaryIpv4Address(interfaces = os.networkInterfaces()) {
+  if (!interfaces || typeof interfaces !== "object") return null;
+  const names = Object.keys(interfaces);
+  const preferred = ["wlan0", "eth0", ...names.sort()].filter(
+    (name, index, values) => values.indexOf(name) === index,
+  );
+
+  for (const name of preferred) {
+    const addresses = Array.isArray(interfaces[name]) ? interfaces[name] : [];
+    const match = addresses.find(
+      (entry) =>
+        entry &&
+        (entry.family === "IPv4" || entry.family === 4) &&
+        !entry.internal &&
+        typeof entry.address === "string" &&
+        entry.address.length > 0 &&
+        entry.address.length <= 64,
+    );
+    if (match) return match.address;
+  }
+
+  return null;
+}
 
 function createProductionScanServer(deps = {}) {
   const configStore = deps.configStore || require("../bootstrap/lib/config-store");
