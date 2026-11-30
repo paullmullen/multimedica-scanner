@@ -622,16 +622,16 @@ maybeDescribe("JSON Schema validation", () => {
     expect(validate(bad)).toBe(false);
   });
 
-  test("all 15 schema files parse as valid JSON", () => {
+  test("all 16 schema files parse as valid JSON", () => {
     const schemaDir = path.join(__dirname, "..", "schemas");
     const files = fs.readdirSync(schemaDir).filter((f) => f.endsWith(".schema.json"));
-    expect(files.length).toBe(15);
+    expect(files.length).toBe(16);
     for (const file of files) {
       expect(() => JSON.parse(fs.readFileSync(path.join(schemaDir, file), "utf8"))).not.toThrow();
     }
   });
 
-  test("all 15 schema files compile with AJV without error", () => {
+  test("all 16 schema files compile with AJV without error", () => {
     const schemaDir = path.join(__dirname, "..", "schemas");
     const files = fs.readdirSync(schemaDir).filter((f) => f.endsWith(".schema.json"));
     for (const file of files) {
