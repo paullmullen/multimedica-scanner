@@ -11,6 +11,7 @@ const FORMAT_VERSION = 1;
 const RELEASE_NAME = "multimedica-production";
 const ALLOWLIST = Object.freeze([
   "bootstrap/lib/config-store.js",
+  "bootstrap/lib/network-address.js",
   "bootstrap/lib/secrets-store.js",
   "bootstrap/lib/state-store.js",
   "package-lock.json",
