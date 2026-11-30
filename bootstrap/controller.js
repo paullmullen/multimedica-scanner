@@ -30,6 +30,7 @@ const os = require("os");
 const { isConfigQr, handleConfigQr } = require("./lib/qr-contract");
 const commissioning = require("./lib/commissioning");
 const health = require("./lib/health");
+const { getPrimaryIpv4Address } = require("./lib/network-address");
 
 const CONTROLLER_PORT_DEFAULT = 3000;
 const PRODUCTION_SCAN_URL = "http://127.0.0.1:3002/api/scan";
@@ -159,7 +160,7 @@ function createController(deps) {
         station_id: cfg.station_id || null,
         device_id: cfg.device_id || null,
         production_version: productionVersion,
-        ip_address: _primaryIpv4Address(_networkInterfaces()),
+        ip_address: getPrimaryIpv4Address(_networkInterfaces()),
       },
     });
   }
@@ -236,6 +237,7 @@ function createController(deps) {
       visit_id: String(rawScan).replace(/^VISIT:/, ""),
       raw_scan_value: String(rawScan),
       location_id: cfg.location_id || null,
+      ip_address: getPrimaryIpv4Address(_networkInterfaces()),
       room_id: cfg.room_id || "",
       station_id: cfg.station_id || "",
       device_id: cfg.device_id || "",
@@ -523,26 +525,6 @@ function _sanitizeRuntimeEnvelope(value) {
       expires_in_ms: value.expires_in_ms,
       identity,
     };
-  }
-  return null;
-}
-
-function _primaryIpv4Address(interfaces) {
-  if (!interfaces || typeof interfaces !== "object") return null;
-  const names = Object.keys(interfaces);
-  const preferred = ["wlan0", "eth0", ...names.sort()].filter(
-    (name, index, values) => values.indexOf(name) === index
-  );
-  for (const name of preferred) {
-    const addresses = Array.isArray(interfaces[name]) ? interfaces[name] : [];
-    const match = addresses.find(
-      (entry) =>
-        entry &&
-        (entry.family === "IPv4" || entry.family === 4) &&
-        !entry.internal &&
-        _boundedString(entry.address, 64)
-    );
-    if (match) return match.address;
   }
   return null;
 }

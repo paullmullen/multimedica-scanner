@@ -7,11 +7,37 @@
 
 const http = require("http");
 const https = require("https");
+const os = require("os");
 const express = require("express");
 
 const CLOUD_TIMEOUT_MS = 8_000;
 const PRODUCTION_PORT_DEFAULT = 3002;
 const CONTROLLER_RUNTIME_URL = "http://127.0.0.1:3000/api/runtime-state";
+const DEFAULT_POLL_INTERVAL_MS = 30_000;
+
+function getPrimaryIpv4Address(interfaces = os.networkInterfaces()) {
+  if (!interfaces || typeof interfaces !== "object") return null;
+  const names = Object.keys(interfaces);
+  const preferred = ["wlan0", "eth0", ...names.sort()].filter(
+    (name, index, values) => values.indexOf(name) === index,
+  );
+
+  for (const name of preferred) {
+    const addresses = Array.isArray(interfaces[name]) ? interfaces[name] : [];
+    const match = addresses.find(
+      (entry) =>
+        entry &&
+        (entry.family === "IPv4" || entry.family === 4) &&
+        !entry.internal &&
+        typeof entry.address === "string" &&
+        entry.address.length > 0 &&
+        entry.address.length <= 64,
+    );
+    if (match) return match.address;
+  }
+
+  return null;
+}
 
 function createProductionScanServer(deps = {}) {
   const configStore = deps.configStore || require("../bootstrap/lib/config-store");
@@ -19,6 +45,7 @@ function createProductionScanServer(deps = {}) {
   const cloudRequest = deps.cloudRequest || postToCloud;
   const controllerStateRequest = deps.controllerStateRequest || postToController;
   const logger = deps.logger || (() => {});
+  const networkInterfaces = deps.networkInterfaces || (() => os.networkInterfaces());
   const port = Number(deps.port || process.env.PRODUCTION_PORT || PRODUCTION_PORT_DEFAULT);
   const controllerRuntimeUrl = deps.controllerRuntimeUrl || CONTROLLER_RUNTIME_URL;
   let pollTimer = null;
@@ -111,6 +138,7 @@ function createProductionScanServer(deps = {}) {
         syncUrl,
         {
           location_id: state.config.location_id || null,
+          ip_address: getPrimaryIpv4Address(networkInterfaces()),
           room_id: state.config.room_id,
           station_id: state.config.station_id,
           device_id: state.config.device_id,
@@ -128,13 +156,36 @@ function createProductionScanServer(deps = {}) {
   }
 
   function schedulePolling(polling) {
+    if (stopped) return;
+
+    // A scan response may omit polling guidance. Preserve an already-scheduled
+    // heartbeat; if none exists, resume with the normal fallback interval.
+    if (!polling || typeof polling !== "object") {
+      if (pollTimer) return;
+      polling = {
+        should_poll: true,
+        recommended_interval_ms: DEFAULT_POLL_INTERVAL_MS,
+      };
+    }
+
+    if (polling.should_poll === false) {
+      if (pollTimer) clearTimeout(pollTimer);
+      pollTimer = null;
+      return;
+    }
+
     if (pollTimer) clearTimeout(pollTimer);
     pollTimer = null;
-    if (stopped) return;
-    if (!polling || polling.should_poll !== true) return;
+
+    const recommendedInterval = Number(polling.recommended_interval_ms);
     const interval = Math.max(
       1_000,
-      Math.min(30 * 60_000, Number(polling.recommended_interval_ms) || 30_000)
+      Math.min(
+        30 * 60_000,
+        Number.isFinite(recommendedInterval) && recommendedInterval > 0
+          ? recommendedInterval
+          : DEFAULT_POLL_INTERVAL_MS,
+      ),
     );
     pollTimer = setTimeout(async () => {
       pollTimer = null;
