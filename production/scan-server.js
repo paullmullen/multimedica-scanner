@@ -42,6 +42,7 @@ function getPrimaryIpv4Address(interfaces = os.networkInterfaces()) {
 function createProductionScanServer(deps = {}) {
   const configStore = deps.configStore || require("../bootstrap/lib/config-store");
   const secretsStore = deps.secretsStore || require("../bootstrap/lib/secrets-store");
+  const stateStore = deps.stateStore || require("../bootstrap/lib/state-store");
   const cloudRequest = deps.cloudRequest || postToCloud;
   const controllerStateRequest = deps.controllerStateRequest || postToController;
   const logger = deps.logger || (() => {});
@@ -52,6 +53,16 @@ function createProductionScanServer(deps = {}) {
 
   const app = express();
   app.use(express.json({ limit: "64kb" }));
+
+  function installedProductionVersion() {
+    try {
+      const installed = stateStore.readJson("installed-version.json");
+      const version = installed && installed.current_version;
+      return typeof version === "string" && version.length <= 64 ? version : null;
+    } catch {
+      return null;
+    }
+  }
 
   function runtime() {
     const config = configStore.readConfig() || {};
@@ -139,6 +150,7 @@ function createProductionScanServer(deps = {}) {
         {
           location_id: state.config.location_id || null,
           ip_address: getPrimaryIpv4Address(networkInterfaces()),
+          production_version: installedProductionVersion(),
           room_id: state.config.room_id,
           station_id: state.config.station_id,
           device_id: state.config.device_id,
