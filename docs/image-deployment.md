@@ -25,7 +25,7 @@ The image does not contain a clinic's Wi-Fi password, station identity, cloud en
 
 - Raspberry Pi 4 scanner appliance
 - 32 GB or larger high-quality microSD card
-- Current approved scanner image. The first approved image is `mmscanner20260918.img.xz`.
+- Current approved scanner image. The first approved image is `multimedica-scanner-image.img.xz`.
 - Matching `.sha256` checksum file
 - Raspberry Pi Imager on Windows
 - Approved Wi-Fi, station, and cloud configuration QRs
@@ -52,13 +52,28 @@ The two values must be identical. Stop if they differ.
 
 ## 4. Write the microSD card
 
-1. Open **Raspberry Pi Imager**.
+1. Open **Raspberry Pi Imager**. 
 2. Select **Raspberry Pi 4**.
-3. Click **Choose OS**, choose **Use custom**, and select `mmscanner20260918.img.xz`.
+   
+![Raspberry Pi Imager](./images/raspberry-pi-imager/01-select-raspberry-pi-4.png)
+
+3. Click **Choose OS**, choose **Use custom**, and select `multimedica-scanner-image.img.xz`.
+   
+![Choose OS and use "custom"](./images/raspberry-pi-imager/select_custom.png)
+
 4. Select the intended microSD card.
+
+![](./images/raspberry-pi-imager/04-select-storage.png)
+
 5. If Raspberry Pi Imager offers to apply operating-system customization, choose **No**. The image already contains the required operating-system and scanner configuration.
 6. Click **Write** and approve the erase warning.
+
+![](./images/raspberry-pi-imager/13-writing.png)
+
 7. Wait for writing and verification to finish successfully.
+
+![](./images/raspberry-pi-imager/14-write-complete.png)
+
 8. Eject the card safely.
 
 Writing the image erases the selected storage device. Verify that the selected device is the microSD card.
