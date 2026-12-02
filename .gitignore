@@ -1,3 +1,6 @@
 node_modules/
 scanner-config.json
 .env
+.tgz
+.sha256
+.build.json
