@@ -37,7 +37,9 @@ It retains the QR authorization material and approved production release. Treat 
 
    ```powershell
    $piHost = "multimedica_edge@MultimedicaScanner1"
-   ssh $piHost "hostname"
+   $sshKey = Join-Path $env:USERPROFILE ".ssh\multimedica_scanner_ed25519"
+   if (-not (Test-Path -LiteralPath $sshKey)) { throw "Provisioning SSH key not found: $sshKey" }
+   ssh -i $sshKey -o IdentitiesOnly=yes $piHost "hostname"
    ```
 
    The hostname output must identify the intended reference Pi. If SSH uses an IP address, substitute that address. Do not bypass SSH host-key checking.
@@ -47,7 +49,7 @@ It retains the QR authorization material and approved production release. Treat 
    **Windows PowerShell, from `C:\dev\multimedica-scanner`:**
 
    ```powershell
-   scp -r .\image "${piHost}:/home/multimedica_edge/image"
+   scp -i $sshKey -o IdentitiesOnly=yes -r .\image "${piHost}:/home/multimedica_edge/image"
    if ($LASTEXITCODE -ne 0) { throw "Transfer of image directory failed." }
    ```
 
@@ -58,7 +60,7 @@ It retains the QR authorization material and approved production release. Treat 
    **Windows PowerShell:**
 
    ```powershell
-   ssh $piHost "ls -l /home/multimedica_edge/image/prepare-golden-image.sh /home/multimedica_edge/image/multimedica-image-firstboot /home/multimedica_edge/image/multimedica-image-firstboot.service"
+   ssh -i $sshKey -o IdentitiesOnly=yes $piHost "ls -l /home/multimedica_edge/image/prepare-golden-image.sh /home/multimedica_edge/image/multimedica-image-firstboot /home/multimedica_edge/image/multimedica-image-firstboot.service"
    if ($LASTEXITCODE -ne 0) { throw "Required image-preparation files are missing." }
    ```
 
@@ -67,7 +69,7 @@ It retains the QR authorization material and approved production release. Treat 
    **Windows PowerShell invoking commands on the Pi:**
 
    ```powershell
-   ssh $piHost "test -f /home/multimedica_edge/image/prepare-golden-image.sh && test -f /home/multimedica_edge/image/multimedica-image-firstboot && sed -i 's/\r$//' /home/multimedica_edge/image/prepare-golden-image.sh /home/multimedica_edge/image/multimedica-image-firstboot && sudo bash /home/multimedica_edge/image/prepare-golden-image.sh"
+   ssh -i $sshKey -o IdentitiesOnly=yes -tt $piHost "test -f /home/multimedica_edge/image/prepare-golden-image.sh && test -f /home/multimedica_edge/image/multimedica-image-firstboot && sed -i 's/\r$//' /home/multimedica_edge/image/prepare-golden-image.sh /home/multimedica_edge/image/multimedica-image-firstboot && sudo bash /home/multimedica_edge/image/prepare-golden-image.sh"
    if ($LASTEXITCODE -ne 0) { throw "Image preparation failed. Do not power off or capture until the error is understood." }
    ```
 
@@ -78,10 +80,10 @@ It retains the QR authorization material and approved production release. Treat 
     **Windows PowerShell:**
 
     ```powershell
-    ssh $piHost "sudo systemctl poweroff"
+    ssh -i $sshKey -o IdentitiesOnly=yes -tt $piHost "sudo systemctl poweroff"
     ```
 
-    Do not boot the reference card again before capturing it. Booting would run the enabled first-boot initialization. Once the Pi is fully powered off, remove its microSD card.
+    The SSH connection will close as the Pi shuts down; this is expected. Do not boot the reference card again before capturing it, because booting would run the enabled first-boot initialization. Once the Pi is fully powered off, remove its microSD card.
 
 ---
 
