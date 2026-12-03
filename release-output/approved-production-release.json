@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "version": "2.0.2",
+  "artifact": "multimedica-production-2.0.2.tgz",
+  "sha256": "2afc593e948aac31fb25fefa45cc1dd62d8fd49c5e3c5e5146b8df05a44ceb43",
+  "build_metadata": "multimedica-production-2.0.2.build.json",
+  "approved_at": "2026-12-03T01:19:27.730Z"
+}
