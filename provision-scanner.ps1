@@ -627,7 +627,7 @@ function Invoke-InteractiveRemote { param([string]$Desc, [string[]]$Arguments, [
 
 function Test-PlatformPreflight { param([hashtable]$Result)
     $probeCommand = @'
-export LC_ALL=C
+export LC_ALL=C.UTF-8
 model=$(tr -d '\0' </sys/firmware/devicetree/base/model 2>/dev/null || true)
 . /etc/os-release
 free_bytes=$(df -B1 --output=avail / 2>/dev/null | awk 'NR == 2 { print $1 }')
@@ -640,6 +640,7 @@ printf 'MM_FREE_BYTES=%s\n' "$free_bytes"
 '@
     # Encode the probe to avoid Windows OpenSSH/CRT stripping embedded quotes
     # from the remote shell command and word-splitting values such as the model.
+    $probeCommand = $probeCommand -replace "`r`n", "`n"
     $probeBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($probeCommand))
     $probe = Invoke-RemoteCapture `
         'Checking qualified platform capabilities' `
@@ -793,6 +794,7 @@ printf 'MM_CURRENT=%s\n' "$current_release_present"
 printf 'MM_STATE_VALID=%s\n' "$state_valid"
 printf 'MM_CONTRADICTION=%s\n' "$contradiction"
 '@
+$probe = $probe -replace "`r`n", "`n"
         $out = Invoke-RemoteCapture 'Checking release infrastructure state' "printf %s '$([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($probe)))' | base64 -d | bash"
         if ($script:LastRemoteCaptureExitCode -ne 0 -or [string]::IsNullOrWhiteSpace($out)) {
                 $Result.warnings.Add('Release infrastructure status unavailable')
@@ -1150,6 +1152,7 @@ child_count=$(printf '%s\n' "$child" | sed '/^$/d' | wc -l | tr -d ' ')
 printf 'MM_EVTEST_ALL=%s\n' "$all_count"
 printf 'MM_EVTEST_CHILD=%s\n' "$child_count"
 '@
+    $probe = $probe -replace "`r`n", "`n"
     $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($probe))
     $out = Invoke-RemoteCapture 'Verifying controller owns the only evtest reader' "printf %s $encoded | base64 -d | bash"
     $all = 0; $child = 0
