@@ -548,10 +548,10 @@ $piHost = "$piUser@$piIp"
   -PiHost $piHost
 ```
 
-When asked whether the Pi was reimaged:
+When asked whether the Pi was reimaged since it was last used from this computer:
 
-- answer lowercase `yes` for a newly imaged card;
-- answer lowercase `no` only when the existing SSH identity is expected.
+- answer lowercase `yes` whenever its operating system was freshly written or the Pi was otherwise reimaged, even if you reused the same username and hostname;
+- answer lowercase `no` only when it is the same operating-system installation and its existing SSH host identity is expected.
 
 Enter the Pi account password when SSH requests it. The script installs and verifies a dedicated provisioning public key. Successful output ends with:
 
